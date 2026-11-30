@@ -218,7 +218,7 @@ MAX_FALLOS_CUOTA = int(os.getenv("MAX_FALLOS_CUOTA", "3"))
 # 1 = estricto (la lista negra siempre gana)  ·  0 = permisivo (palabra TI gana)
 FILTRO_ESTRICTO = os.getenv("FILTRO_ESTRICTO", "0").strip() != "0"
 
-VERSION_LICITAIA = "21.4"
+VERSION_LICITAIA = "21.5"
 
 # --- Entrega de documentos ---------------------------------------------------
 # portal = guarda en el servidor y entrega un link privado (sin Google)
@@ -7800,6 +7800,7 @@ def _ayuda():
  LICITAIA / LICITAIA - Comandos disponibles
 ==============================================================================
   python agente_licitador_z.py                     Corrida normal (busca nuevos)
+  python agente_licitador_z.py --forzar            Igual, aunque el escaneo esté apagado
   python agente_licitador_z.py 4160-28-LE26        Procesa ESE proyecto (ignora historial)
   python agente_licitador_z.py --estado            Resumen: procesados, pendientes, disco
   python agente_licitador_z.py --horario           Horario de escaneo y próxima corrida
@@ -8144,10 +8145,17 @@ def _escaneo_desactivado():
 
 if __name__ == "__main__":
     argumentos = [a for a in sys.argv[1:] if str(a).strip()]
+    _forzado = "--forzar" in argumentos
+    argumentos = [a for a in argumentos if a != "--forzar"]
     _cliente_env = (os.getenv('CLIENTE') or '').strip()
     if _cliente_env and '--cliente' not in argumentos:
         activar_cliente(_cliente_env)
     if not argumentos:
+        if _escaneo_desactivado() and not _forzado:
+            print("⏸️  Escaneo automático desactivado (ESCANEO_ACTIVO=0). No se busca nada nuevo.")
+            print("   Para una corrida puntual: python agente_licitador_z.py --reprocesar CODIGO")
+            print("   Para forzar el barrido completo: python agente_licitador_z.py --forzar")
+            sys.exit(0)
         ejecutar_pipeline_6_agentes(None)
     elif argumentos[0] in ("-h", "--help", "--ayuda", "ayuda"):
         _ayuda()
