@@ -24,6 +24,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GEMINI_MODEL=gemini-3.8-flash \
     PAUSA_ENTRE_PROYECTOS=15
 
+# INTERRUPTOR DEL ESCANEO AUTOMÁTICO.
+# 0 = el agente NO se ejecuta solo (el planificador queda dormido y `--auto` se
+#     niega a correr). El portal sigue funcionando para revisar los proyectos.
+#     Para reactivarlo, en Coolify: ESCANEO_ACTIVO=1 (y, si hace falta,
+#     HORARIO_ESCANEO=9,11,13,15,17,19).
+ENV ESCANEO_ACTIVO=0
+
 WORKDIR /app
 
 # Solo lo mínimo: certificados, zona horaria, fuentes y OCR local (Tesseract)

@@ -31,13 +31,21 @@ MINUTO_EJECUCION = int(os.getenv("PLANIFICADOR_MINUTO", "5"))
 
 
 def _horas():
-    crudo = os.getenv("HORARIO_ESCANEO", "9,11,13,15,17,19")
+    crudo = (os.getenv("HORARIO_ESCANEO") or "").strip().lower()
+    if crudo in ("0", "off", "no", "nunca", "desactivado"):
+        return []          # sin horas = escaneo apagado
     horas = []
     for parte in crudo.replace(";", ",").split(","):
         parte = parte.strip()
         if parte.isdigit() and 0 <= int(parte) <= 23:
             horas.append(int(parte))
     return sorted(set(horas)) or [9, 11, 13, 15, 17, 19]
+
+
+def _activo():
+    """Interruptor general: ESCANEO_ACTIVO=0 apaga el agente automático."""
+    valor = (os.getenv("ESCANEO_ACTIVO", "1") or "").strip().lower()
+    return valor not in ("0", "no", "false", "off", "nunca", "desactivado")
 
 
 def _ahora_chile():
@@ -97,7 +105,17 @@ def _ejecutar():
 
 
 def main():
+    if not _activo():
+        _log("Escaneo automático DESACTIVADO (ESCANEO_ACTIVO=0): el agente no se ejecutará solo. "
+             "Para reactivarlo, pon ESCANEO_ACTIVO=1 en Coolify.")
+        while True:
+            time.sleep(3600)
     horas = _horas()
+    if not horas:
+        _log("Escaneo automático DESACTIVADO (HORARIO_ESCANEO sin horas): el agente no se "
+             "ejecutará solo. Para reactivarlo, pon HORARIO_ESCANEO=9,11,13,15,17,19 en Coolify.")
+        while True:
+            time.sleep(3600)
     _log(f"Planificador iniciado · horario Chile: {', '.join(f'{h:02d}:00' for h in horas)} · "
          f"minuto de ejecución: {MINUTO_EJECUCION}")
     while True:

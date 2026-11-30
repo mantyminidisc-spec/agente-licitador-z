@@ -88,6 +88,13 @@ def _version_agente():
     return "desconocida"
 
 
+def _estado_escaneo():
+    """Si el agente automático está prendido o apagado (ESCANEO_ACTIVO)."""
+    valor = (os.getenv("ESCANEO_ACTIVO", "1") or "").strip().lower()
+    apagado = valor in ("0", "no", "false", "off", "nunca", "desactivado")
+    return "desactivado" if apagado else "activo"
+
+
 def _token(codigo):
     firma = hmac.new(SECRETO, str(codigo).encode("utf-8"), hashlib.sha256).hexdigest()
     return firma[:20]
@@ -976,6 +983,7 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta in ("/salud", "/"):
             datos = {"servicio": "licitaia-portal", "estado": "ok", "version": "2.2",
                      "version_agente": _version_agente(),
+                     "escaneo": _estado_escaneo(),
                      "ia_principal": os.getenv("IA_MODELO", ""),
                      "ia_premium": os.getenv("IA_PREMIUM_MODELO", ""),
                      "proyectos": len(_proyectos()), "carpeta": ENTREGABLES, "plan": PLAN_COMERCIAL}

@@ -218,7 +218,7 @@ MAX_FALLOS_CUOTA = int(os.getenv("MAX_FALLOS_CUOTA", "3"))
 # 1 = estricto (la lista negra siempre gana)  ·  0 = permisivo (palabra TI gana)
 FILTRO_ESTRICTO = os.getenv("FILTRO_ESTRICTO", "0").strip() != "0"
 
-VERSION_LICITAIA = "21.3"
+VERSION_LICITAIA = "21.4"
 
 # --- Entrega de documentos ---------------------------------------------------
 # portal = guarda en el servidor y entrega un link privado (sin Google)
@@ -8131,6 +8131,17 @@ def probar_whatsapp(destino=None):
     return 1
 
 
+def _escaneo_desactivado():
+    """Interruptor de emergencia del escaneo automático.
+
+    Con ESCANEO_ACTIVO=0 (o no/off/false) el agente NO corre solo, ni desde el
+    planificador ni por una tarea programada. Una corrida pedida a mano
+    (python agente_licitador_z.py CODIGO) sigue funcionando.
+    """
+    valor = (os.getenv("ESCANEO_ACTIVO", "1") or "").strip().lower()
+    return valor in ("0", "no", "false", "off", "nunca", "desactivado")
+
+
 if __name__ == "__main__":
     argumentos = [a for a in sys.argv[1:] if str(a).strip()]
     _cliente_env = (os.getenv('CLIENTE') or '').strip()
@@ -8184,6 +8195,9 @@ if __name__ == "__main__":
         os.environ["PLAN"] = "PLAN_LICITACIONES"
         ejecutar_pipeline_6_agentes(None)
     elif argumentos[0] in ("--auto", "auto"):
+        if _escaneo_desactivado():
+            print("⏸️  Escaneo automático desactivado (ESCANEO_ACTIVO=0). No se procesa nada.")
+            sys.exit(0)
         ejecutar_pipeline_6_agentes(None, auto=True)
     elif argumentos[0] in ("--barrido-final", "barrido-final"):
         ejecutar_pipeline_6_agentes(None, barrido_final=True)
