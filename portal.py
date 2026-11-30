@@ -932,6 +932,7 @@ def _pagina(proyecto, aviso=""):
         # el KPI de oferta se calcula igual que la cotización
         oferta_vigente=_monto_recomendado(proyecto),
         datos_informe=_leer_datos_informe(carpeta),
+        escaneo=_estado_escaneo(),
     )
 
 
@@ -981,7 +982,7 @@ class Manejador(BaseHTTPRequestHandler):
         partes = [p for p in ruta.split("/") if p]
 
         if ruta in ("/salud", "/"):
-            datos = {"servicio": "licitaia-portal", "estado": "ok", "version": "2.2",
+            datos = {"servicio": "licitaia-portal", "estado": "ok", "version": "2.3",
                      "version_agente": _version_agente(),
                      "escaneo": _estado_escaneo(),
                      "ia_principal": os.getenv("IA_MODELO", ""),
@@ -1434,16 +1435,6 @@ class Manejador(BaseHTTPRequestHandler):
                      (u"Recomendado", valores["pct2"]),
                      (u"Conservador", valores["pct3"])])
             try:
-                destino = os.path.join(carpeta, "Planilla_Simulada.xlsx")
-                portal_ui.escribir_xlsx_simulado(destino, {
-                    "presupuesto": valores["presupuesto"],
-                    "iva": valores["iva"],
-                    "horas": valores["horas"],
-                    "valor_hora": valores["valor_hora"],
-                    "cloud": valores["cloud"],
-                    "gestion": valores["gestion"],
-                    "costo": costo,
-                    "costo": costo}, filas)
                 # la cotización toma el monto del escenario recomendado
                 cot = _leer_cotizacion(carpeta)
                 accion = str((campos.get("accion") or [""])[0]).lower()
@@ -1491,7 +1482,20 @@ class Manejador(BaseHTTPRequestHandler):
                 print(f"   [PORTAL] planilla {codigo}: monto recomendado "
                       f"{filas[1]['bruto']} y cotizacion actualizada")
             except Exception as e_plan:
-                print(f"   [PORTAL] error guardando la planilla: {e_plan}")
+                print(f"   [PORTAL] error guardando la cotización: {e_plan}")
+            # La planilla Excel va aparte: si falla, el monto ya quedó guardado.
+            try:
+                destino = os.path.join(carpeta, "Planilla_Simulada.xlsx")
+                portal_ui.escribir_xlsx_simulado(destino, {
+                    "presupuesto": valores["presupuesto"],
+                    "iva": valores["iva"],
+                    "horas": valores["horas"],
+                    "valor_hora": valores["valor_hora"],
+                    "cloud": valores["cloud"],
+                    "gestion": valores["gestion"],
+                    "costo": costo}, filas)
+            except Exception as e_xls:
+                print(f"   [PORTAL] no se pudo escribir la planilla: {e_xls}")
             sens = _sensibilidad(valores["presupuesto"], valores["iva"], costo,
                                  valores["pct1"] - 0.08, min(0.99, valores["pct3"] + 0.10))
             html_plan = portal_ui.planilla_html(
@@ -1628,12 +1632,17 @@ class Manejador(BaseHTTPRequestHandler):
                 with open(RUTA_LOGO, "wb") as f:
                     f.write(datos)
                 print(f"   [PORTAL] logo del cliente actualizado: {nombre} ({len(datos)} bytes)")
-                # Regenerar los documentos para que salgan con el logo nuevo
-                try:
-                    ok_repro, msg_repro = _lanzar_reproceso(codigo)
-                    print(f"   [PORTAL] regenerando con el logo nuevo: {msg_repro}")
-                except Exception as e_repro:
-                    print(f"   [PORTAL] no se pudo regenerar: {str(e_repro)[:70]}")
+                # Regenerar los documentos con el logo nuevo. Con el escaneo apagado
+                # NO se lanza el agente: subir un logo no debe gastar IA sin querer.
+                if _estado_escaneo() == "desactivado":
+                    print("   [PORTAL] escaneo apagado: el logo queda guardado y se aplicará "
+                          "la próxima vez que corras el agente (no se gasta IA)")
+                else:
+                    try:
+                        ok_repro, msg_repro = _lanzar_reproceso(codigo)
+                        print(f"   [PORTAL] regenerando con el logo nuevo: {msg_repro}")
+                    except Exception as e_repro:
+                        print(f"   [PORTAL] no se pudo regenerar: {str(e_repro)[:70]}")
             except Exception as e:
                 print(f"   [PORTAL] error guardando el logo: {e}")
                 return self._enviar(500, "<h1>No se pudo guardar el logo</h1>")

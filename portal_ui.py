@@ -1541,7 +1541,8 @@ def _tecnico_por_defecto(informes):
 
 
 def pagina(proyecto, token, archivos, adjuntos, aviso="", hay_logo=True, logo_url="",
-           doc1_marca=0, cotizacion=None, datos_informe=None, oferta_vigente=None):
+           doc1_marca=0, cotizacion=None, datos_informe=None, oferta_vigente=None,
+           escaneo=""):
     codigo = proyecto.get("codigo", "")
     nombre = str(proyecto.get("nombre") or "Proyecto")
     organismo = str(proyecto.get("organismo") or "")
@@ -1687,6 +1688,13 @@ def pagina(proyecto, token, archivos, adjuntos, aviso="", hay_logo=True, logo_ur
 </form>"""
 
     aviso_html = f'<div class="aviso">{aviso}</div>' if aviso else ""
+    aviso_escaneo = ""
+    if escaneo == "desactivado":
+        aviso_escaneo = (
+            '<div class="aviso" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">'
+            'Escaneo automático <b>apagado</b>: el agente no busca procesos nuevos y no se '
+            'consume IA. Revisar, editar la cotización y descargar documentos <b>no</b> usa IA. '
+            'Los botones «Reprocesar» y el cambio de logo sí lanzan el agente.</div>')
     logo_html = (f'<img src="{_esc(logo_url)}" alt="Logo">' if hay_logo
                  else '<div class="ini">L</div>')
 
@@ -1749,6 +1757,7 @@ def pagina(proyecto, token, archivos, adjuntos, aviso="", hay_logo=True, logo_ur
   </div>
 
   {aviso_html}
+  {aviso_escaneo}
 
   <div class="kpis">
     <div class="kpi"><div class="et">Presupuesto</div><div class="va">{_clp(presupuesto)}</div><div class="no">IVA incluido</div></div>
